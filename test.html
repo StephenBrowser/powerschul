@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StephenTest</title>
+    <style>
+        :root {
+            --ps-blue: #0056b3;
+            --ps-bg: #f4f7f9;
+            --ps-border: #d1d9e0;
+            --ps-text: #333;
+            --ps-light-gray: #e9ecef;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background-color: var(--ps-bg);
+            margin: 0;
+            padding: 10px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 20px auto;
+            background: white;
+            border: 1px solid var(--ps-border);
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            min-height: 650px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        /* Ad Overlay */
+        #ad-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: black;
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #ad-video {
+            max-width: 90%;
+            max-height: 80%;
+        }
+
+        .ad-banner {
+            color: white;
+            background: rgba(255,255,255,0.1);
+            padding: 10px 20px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+        }
+
+        /* Login */
+        #login-screen { padding: 100px 40px; text-align: center; }
+        input[type="password"] { padding: 12px; width: 280px; border: 1px solid #ccc; border-radius: 4px; margin: 20px 0; }
+
+        /* Header */
+        header {
+            padding: 15px 25px;
+            border-bottom: 3px solid var(--ps-blue);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #fff;
+        }
+
+        /* Layout */
+        .main-layout { display: flex; flex-grow: 1; }
+        .quiz-content { flex: 3; padding: 40px; border-right: 1px solid var(--ps-border); }
+        .sidebar { flex: 1; padding: 20px; background: #fcfcfc; display: flex; flex-direction: column; }
+
+        /* Navigation Grid */
+        .nav-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 15px; }
+        .nav-dot {
+            height: 35px;
+            background: #fff;
+            border: 1px solid #ccc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        .nav-dot.active { border: 2px solid var(--ps-blue); font-weight: bold; background: #f0f7ff; }
+        .nav-dot.answered { background: #e2e8f0; }
+
+        /* Questions */
+        .slide { display: none; }
+        .slide.active { display: block; }
+        .q-text { font-size: 1.15rem; font-weight: 600; margin-bottom: 25px; }
+        
+        .options { list-style: none; padding: 0; }
+        .options li { margin-bottom: 12px; padding: 14px; border: 1px solid #ddd; border-radius: 6px; }
+
+        /* Footer */
+        .footer { padding: 15px 30px; background: #f8f9fa; border-top: 1px solid #eee; display: flex; justify-content: space-between; }
+        .btn { padding: 12px 25px; border-radius: 4px; border: none; cursor: pointer; font-weight: bold; }
+        .btn-blue { background: var(--ps-blue); color: white; }
+        .btn-gray { background: #6c757d; color: white; }
+
+        .hidden { display: none !important; }
+        #results { text-align: center; padding: 100px 50px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="ad-container">
+        <div class="ad-banner">Advertisement: Video will resume shortly...</div>
+        <video id="ad-video" src="ad.mp4" preload="auto"></video>
+        <button id="close-ad-btn" class="btn btn-blue hidden" style="margin-top:20px" onclick="closeAd()">Return to Assessment</button>
+    </div>
+
+    <div id="login-screen">
+        <h1>PowerSchool Assessment</h1>
+        <p><strong>Exam:</strong> The Battle of Midway (ID #12VA45965)</p>
+        <input type="password" id="pswd-in" placeholder="Access Code">
+        <br>
+        <button class="btn btn-blue" onclick="attemptLogin()">Enter Assessment</button>
+    </div>
+
+    <div id="quiz-ui" class="hidden">
+        <header>
+            <span style="font-weight: 800; color: var(--ps-blue);">Midway Mastery Test</span>
+            <div id="progress-text">Question 1 of 20</div>
+        </header>
+
+        <div class="main-layout">
+            <div class="quiz-content" id="q-container"></div>
+
+            <div class="sidebar">
+                <div style="font-size: 0.75rem; font-weight: bold; color: #888;">QUESTION MAP</div>
+                <div class="nav-grid" id="nav-grid"></div>
+                <div style="margin-top: auto; padding-top: 20px;">
+                    <button class="btn btn-blue" style="width: 100%;" onclick="submitAssessment()">Submit All</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <button class="btn btn-gray" id="prev-btn" onclick="nav(-1)">Previous</button>
+            <button class="btn btn-gray" id="next-btn" onclick="triggerAd(1)">Next Question</button>
+        </div>
+    </div>
+
+    <div id="results" class="hidden">
+        <h2>Submission Confirmed</h2>
+        <div style="font-size: 4.5rem; font-weight: 900; color: var(--ps-blue); margin: 25px 0;" id="final-pct">0%</div>
+        <button class="btn btn-gray" onclick="location.reload()">Exit Dashboard</button>
+    </div>
+</div>
+
+<script>
+const QUESTIONS = [
+    { q: "According to the Naval History and Heritage Command, how long after Pearl Harbor did the Battle of Midway occur?", a: ["Three months", "Four months", "Six months", "One year"], c: 2 },
+    { q: "What is the approximate distance of Midway Atoll from O‘ahu?", a: ["944 miles", "1,100 miles", "1,300 miles", "1,500 miles"], c: 2 },
+    { q: "Which cryptologic designation did Commander Joseph Rochefort identify as Midway?", a: ["Station HY", "AF", "Objective Baker", "Atoll Alpha"], c: 1 },
+    { q: "What deceptive info was used to confirm the location of the impending Japanese attack?", a: ["Ammo shortage", "Radar failure", "Water shortage", "Medical outbreak"], c: 2 },
+    { q: "Which U.S. carrier was 'recently repaired' to participate?", a: ["Enterprise", "Hornet", "Yorktown", "Saratoga"], c: 2 },
+    { q: "Who was the Admiral in command of the Japanese fleet?", a: ["Nimitz", "Yamamoto", "Nagumo", "Schwann"], c: 1 },
+    { q: "Which four Japanese carriers were involved?", a: ["Akagi, Kaga, Soryu, Mikuma", "Akagi, Kaga, Soryu, Hiryu", "Hiryu, Mikuma, Yorktown, Hornet", "Yamamoto, Akagi, Soryu, Kaga"], c: 1 },
+    { q: "What specific time did dive bombers find the Japanese fleet vulnerable?", a: ["08:00 a.m.", "10:20 a.m.", "12:00 p.m.", "01:30 p.m."], c: 1 },
+    { q: "Which two U.S. carriers launched the bombers that set 3 carriers ablaze?", a: ["Hornet/Enterprise", "Enterprise/Yorktown", "Yorktown/Hornet", "Saratoga/Enterprise"], c: 1 },
+    { q: "What feature of the Yorktown's design bought time to rescue its crew?", a: ["Steel hull", "Watertight design", "Torpedonetting", "Flight deck"], c: 1 },
+    { q: "Approximately how many members were in the Yorktown's crew?", a: ["300", "944", "1,300", "2,000"], c: 3 },
+    { q: "On what date did the Yorktown finally sink?", a: ["June 4", "June 5", "June 6", "June 7"], c: 3 },
+    { q: "Which Japanese cruiser was scuppered by the end of the conflict?", a: ["Hiryu", "Mikuma", "Akagi", "Soryu"], c: 1 },
+    { q: "What was the total number of Japanese aircraft downed?", a: ["48", "248", "300", "944"], c: 1 },
+    { q: "According to 'Ray', how many American men were lost?", a: ["Exactly 248", "Over 300", "Exactly 2,000", "Over 1,300"], c: 1 },
+    { q: "The battle marked the transition to which offensive strategy?", a: ["Overlord", "Island hopping", "Salami slicing", "Great Fleet"], c: 1 },
+    { q: "Which vessel type gained ascendancy over battleships?", a: ["Submarines", "Destroyers", "Aircraft Carriers", "Cruisers"], c: 2 },
+    { q: "Which source is cited for 'Fighting for Survival'?", a: ["Ray", "Weadon", "Bergeron", "Yamamoto"], c: 2 },
+    { q: "Which source provided the 'Why Japan Lost' video?", a: ["WWII Museum", "Imperial War Museums", "Naval Command", "Britannica"], c: 1 },
+    { q: "What was the word count and date in the essay header?", a: ["944 Words / 4/14/21", "1,300 Words / 6/4/42", "944 Words / 6/7/25", "1,100 Words / 4/14/25"], c: 0 }
+];
+
+let cur = 0;
+let answers = new Array(QUESTIONS.length).fill(null);
+let pendingDir = 0;
+
+function attemptLogin() {
+    if (document.getElementById('pswd-in').value === "iIl|10OC)") {
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('quiz-ui').classList.remove('hidden');
+        buildQuiz();
+    }
+}
+
+function buildQuiz() {
+    const container = document.getElementById('q-container');
+    const grid = document.getElementById('nav-grid');
+    QUESTIONS.forEach((q, i) => {
+        const slide = document.createElement('div');
+        slide.className = `slide ${i === 0 ? 'active' : ''}`;
+        slide.id = `q-slide-${i}`;
+        slide.innerHTML = `<div class="q-text">${i+1}. ${q.q}</div><ul class="options">` + 
+            q.a.map((opt, idx) => `<li><input type="radio" name="r-${i}" id="q${i}a${idx}" value="${idx}" onchange="mark(${i})"><label for="q${i}a${idx}">${opt}</label></li>`).join('') + `</ul>`;
+        container.appendChild(slide);
+        const dot = document.createElement('div');
+        dot.className = `nav-dot ${i === 0 ? 'active' : ''}`;
+        dot.id = `dot-${i}`;
+        dot.innerText = i + 1;
+        dot.onclick = () => { pendingDir = i - cur; triggerAd(pendingDir); };
+        grid.appendChild(dot);
+    });
+}
+
+function mark(i) {
+    answers[i] = parseInt(document.querySelector(`input[name="r-${i}"]:checked`).value);
+    document.getElementById(`dot-${i}`).classList.add('answered');
+}
+
+// AD LOGIC
+function triggerAd(dir) {
+    pendingDir = dir;
+    const adContainer = document.getElementById('ad-container');
+    const video = document.getElementById('ad-video');
+    const closeBtn = document.getElementById('close-ad-btn');
+    
+    adContainer.style.display = 'flex';
+    closeBtn.classList.add('hidden');
+    video.currentTime = 0;
+    video.play().catch(e => {
+        // Handle autoplay block
+        closeBtn.classList.remove('hidden');
+    });
+
+    video.onended = () => {
+        closeBtn.classList.remove('hidden');
+    };
+}
+
+function closeAd() {
+    document.getElementById('ad-container').style.display = 'none';
+    nav(pendingDir);
+}
+
+function nav(dir) {
+    const next = cur + dir;
+    if (next >= 0 && next < QUESTIONS.length) {
+        document.getElementById(`q-slide-${cur}`).classList.remove('active');
+        document.getElementById(`dot-${cur}`).classList.remove('active');
+        cur = next;
+        document.getElementById(`q-slide-${cur}`).classList.add('active');
+        document.getElementById(`dot-${cur}`).classList.add('active');
+        document.getElementById('progress-text').innerText = `Question ${cur + 1} of 20`;
+    }
+}
+
+function submitAssessment() {
+    let correct = 0;
+    answers.forEach((ans, i) => { if (ans === QUESTIONS[i].c) correct++; });
+    const pct = Math.round((correct / QUESTIONS.length) * 100);
+    document.getElementById('quiz-ui').classList.add('hidden');
+    document.getElementById('results').classList.remove('hidden');
+    document.getElementById('final-pct').innerText = pct + "%";
+}
+</script>
+</body>
+</html>
